@@ -1,0 +1,759 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dyland · DOT Hours — Prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --navy:#0E2240; --navy2:#16305A; --ink:#0F1B2D; --mut:#66748A; --line:#E4E8EE;
+  --bg:#F2F4F7; --card:#FFFFFF;
+  --green:oklch(0.66 0.15 155); --greenS:oklch(0.95 0.04 155);
+  --blue:oklch(0.62 0.13 250); --blueS:oklch(0.95 0.03 250);
+  --amber:oklch(0.74 0.14 70); --amberS:oklch(0.96 0.04 75);
+  --violet:oklch(0.58 0.12 290); --violetS:oklch(0.95 0.03 290);
+  --gray:#8A96A8; --grayS:#EEF1F5;
+  --red:oklch(0.6 0.18 25); --redS:oklch(0.96 0.03 25);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{font-family:Manrope,system-ui,sans-serif;color:var(--ink);background:#D9DEE6;overflow:hidden;
+  background-image:radial-gradient(circle at 20% 10%,#E8ECF2 0,#D3D9E2 70%)}
+.num{font-family:"JetBrains Mono",ui-monospace,monospace;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+
+/* stage */
+#stage{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+#scaler{transform-origin:center center;display:flex;gap:56px;align-items:center}
+.side{width:280px;color:var(--navy)}
+.side h1{font-size:30px;line-height:1.1;font-weight:800;letter-spacing:-.02em;margin:10px 0 12px}
+.side p{font-size:14px;color:#4A5870;line-height:1.55;text-wrap:pretty}
+.side .tag{font-size:11px;letter-spacing:.14em;text-transform:uppercase;font-weight:700;color:var(--mut)}
+.side ul{list-style:none;margin-top:22px;display:grid;gap:10px}
+.side li{font-size:13px;color:#33415A;display:flex;gap:10px;align-items:flex-start}
+.side li b{font-family:"JetBrains Mono";font-size:11px;color:var(--green);margin-top:2px}
+.side .disc{margin-top:26px;font-size:11px;color:var(--mut);line-height:1.5}
+.jump{display:flex;gap:8px;margin-top:22px}
+.jump button{padding:9px 14px;border-radius:10px;background:#fff;font-size:13px;font-weight:700;box-shadow:0 1px 2px #0001}
+.jump button.on{background:var(--navy);color:#fff}
+
+/* phone */
+.phone{width:414px;height:868px;border-radius:62px;background:#0B0F16;padding:12px;box-shadow:0 40px 80px -20px #0E224066,0 0 0 2px #2A3240 inset}
+.screen{position:relative;width:390px;height:844px;border-radius:50px;overflow:hidden;background:var(--bg)}
+.island{position:absolute;top:11px;left:50%;transform:translateX(-50%);width:122px;height:35px;border-radius:20px;background:#000;z-index:60}
+.sbar{position:absolute;top:0;left:0;right:0;height:50px;display:flex;justify-content:space-between;align-items:center;padding:6px 32px 0 40px;font-weight:700;font-size:15px;z-index:50;pointer-events:none;transition:color .3s}
+.sbar .r{display:flex;gap:6px;align-items:center}
+.sbar.light{color:#fff}
+.homebar{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);width:134px;height:5px;border-radius:3px;background:#0F1B2D;z-index:70;pointer-events:none}
+
+.view{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;padding-bottom:110px;scrollbar-width:none;transition:transform .35s cubic-bezier(.2,.8,.2,1),opacity .3s}
+.view::-webkit-scrollbar{display:none}
+.view.hidden-r{transform:translateX(100%);pointer-events:none}
+.view.hidden-l{transform:translateX(-25%);opacity:0;pointer-events:none}
+
+/* dashboard header */
+.dhead{background:var(--navy);color:#fff;padding:62px 20px 92px;position:relative;overflow:hidden}
+.dhead:after{content:"";position:absolute;right:-60px;top:-40px;width:240px;height:240px;border-radius:50%;border:1px solid #ffffff12;box-shadow:0 0 0 40px #ffffff06}
+.hrow{display:flex;justify-content:space-between;align-items:center;position:relative;z-index:1}
+.hello small{display:block;font-size:12.5px;color:#A9B7CC;font-weight:600}
+.hello h2{font-size:22px;font-weight:800;letter-spacing:-.02em;margin-top:2px}
+.avatar{width:44px;height:44px;border-radius:50%;background:#24406E;display:grid;place-items:center;font-weight:800;font-size:15px;position:relative;border:2px solid #ffffff22;transition:transform .15s}
+.avatar:active{transform:scale(.94)}
+.avatar i{position:absolute;right:-1px;bottom:-1px;width:12px;height:12px;border-radius:50%;background:var(--green);border:2px solid var(--navy)}
+.datechip{margin-top:16px;display:inline-flex;gap:10px;align-items:center;font-size:12.5px;color:#C9D4E4;background:#ffffff10;padding:7px 12px;border-radius:20px;position:relative;z-index:1}
+.datechip .dot{width:4px;height:4px;border-radius:50%;background:#ffffff55}
+
+.wrap{padding:0 16px;display:grid;gap:14px}
+.card{background:var(--card);border-radius:22px;padding:18px;box-shadow:0 1px 2px #0E22400D,0 8px 24px -12px #0E22401F}
+.card.pull{margin-top:-76px;position:relative;z-index:2}
+.ctitle{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+.ctitle h3{font-size:15px;font-weight:800;letter-spacing:-.01em}
+.ctitle .lnk{font-size:12.5px;font-weight:700;color:var(--blue)}
+.eyebrow{font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--mut)}
+
+/* ring */
+.ringwrap{display:flex;align-items:center;gap:16px}
+.ring{position:relative;width:168px;height:168px;flex:none}
+.ring svg{transform:rotate(-90deg)}
+.ring .c{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.ring .big{font-size:30px;font-weight:600;color:var(--navy)}
+.ring .big span{font-size:17px;color:var(--mut);margin:0 2px}
+.ring .lbl{font-size:11.5px;color:var(--mut);font-weight:700;margin-top:2px}
+.rstats{display:grid;gap:12px;flex:1}
+.rstat .k{font-size:11.5px;color:var(--mut);font-weight:600;display:flex;align-items:center;gap:6px}
+.rstat .k i{width:8px;height:8px;border-radius:3px}
+.rstat .v{font-size:18px;font-weight:600;margin-top:2px}
+.rnote{margin-top:14px;padding-top:12px;border-top:1px dashed var(--line);display:flex;justify-content:space-between;font-size:12px;color:var(--mut);font-weight:600}
+.rnote b{color:var(--ink)}
+
+/* status card */
+.status{display:flex;align-items:center;gap:12px}
+.sicon{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;flex:none;transition:background .3s,color .3s}
+.sinfo{flex:1;min-width:0}
+.sinfo .t{font-size:17px;font-weight:800;letter-spacing:-.01em}
+.sinfo .s{font-size:12.5px;color:var(--mut);font-weight:600;margin-top:2px}
+.live{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:800;padding:5px 9px;border-radius:20px;letter-spacing:.04em}
+.live i{width:6px;height:6px;border-radius:50%;background:currentColor;animation:pulse 1.6s infinite}
+@keyframes pulse{50%{opacity:.25}}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;height:52px;border-radius:15px;font-weight:800;font-size:15px;width:100%;transition:transform .12s,filter .2s}
+.btn:active{transform:scale(.98)}
+.btn.primary{background:var(--navy);color:#fff}
+.btn.green{background:var(--green);color:#fff}
+.btn.ghost{background:var(--grayS);color:var(--navy)}
+.btn.red{background:var(--red);color:#fff}
+.vehicle{display:flex;gap:12px;align-items:center;margin:14px 0;padding:8px;border-radius:14px;background:var(--bg)}
+.vehicle img{width:76px;height:52px;border-radius:10px;object-fit:cover;flex:none}
+.vehicle .t{font-size:13px;font-weight:800}
+.vehicle .s{font-size:11.5px;color:var(--mut);font-weight:600;margin-top:2px}
+
+/* breakdown */
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tile{border-radius:16px;padding:14px;background:var(--bg);text-align:left;transition:transform .12s}
+.tile:active{transform:scale(.97)}
+.tile .ic{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;margin-bottom:10px}
+.tile .k{font-size:12px;color:var(--mut);font-weight:700}
+.tile .v{font-size:20px;font-weight:600;margin-top:3px}
+.tile .bar{height:4px;border-radius:2px;background:#DDE2E9;margin-top:10px;overflow:hidden}
+.tile .bar i{display:block;height:100%;border-radius:2px}
+.tile .of{font-size:10.5px;color:var(--mut);font-weight:600;margin-top:6px}
+
+/* timeline bar */
+.tlbar{position:relative;height:34px;border-radius:10px;background:var(--grayS);overflow:hidden;display:flex}
+.tlbar .seg{position:absolute;top:0;bottom:0;transition:width .4s}
+.tlbar .now{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--navy);border-radius:1px}
+.tlaxis{display:flex;justify-content:space-between;font-size:10.5px;color:var(--mut);font-weight:600;margin-top:7px}
+.legend{display:flex;flex-wrap:wrap;gap:12px;margin-top:14px}
+.legend span{display:flex;gap:6px;align-items:center;font-size:11.5px;font-weight:700;color:#3C4A60}
+.legend i{width:9px;height:9px;border-radius:3px}
+.sessions{margin-top:14px;display:grid;gap:2px}
+.sess{display:flex;align-items:center;gap:10px;padding:9px 4px;border-radius:10px;font-size:13px;text-align:left;width:100%}
+.sess:active{background:var(--bg)}
+.sess i{width:8px;height:8px;border-radius:50%;flex:none}
+.sess .n{flex:1;font-weight:700}
+.sess .tm{color:var(--mut);font-size:12px}
+
+/* quick actions */
+.qa{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.qa button{background:var(--card);border-radius:18px;padding:16px 8px 14px;display:flex;flex-direction:column;align-items:center;gap:9px;font-size:12.5px;font-weight:800;box-shadow:0 1px 2px #0E22400D,0 8px 24px -12px #0E22401F;transition:transform .12s}
+.qa button:active{transform:scale(.96)}
+.qa .ic{width:42px;height:42px;border-radius:13px;display:grid;place-items:center}
+
+/* bottom nav */
+.nav{position:absolute;left:0;right:0;bottom:0;height:88px;background:#fffffff2;backdrop-filter:blur(14px);border-top:1px solid var(--line);display:flex;justify-content:space-around;padding:10px 24px 0;z-index:40}
+.nav button{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;font-weight:700;color:#9AA6B8;width:80px;height:50px;border-radius:14px;transition:color .2s}
+.nav button.on{color:var(--navy)}
+.nav button.on .ni{background:var(--navy);color:#fff}
+.nav .ni{width:46px;height:30px;border-radius:15px;display:grid;place-items:center;transition:background .2s}
+
+/* logs */
+.lhead{position:sticky;top:0;z-index:20;background:#F2F4F7EE;backdrop-filter:blur(12px);padding:56px 16px 12px;display:flex;align-items:center;gap:10px}
+.iconbtn{width:42px;height:42px;border-radius:13px;background:#fff;display:grid;place-items:center;box-shadow:0 1px 2px #0E22401A;flex:none;transition:transform .12s}
+.iconbtn:active{transform:scale(.94)}
+.lhead .tt{flex:1}
+.lhead h2{font-size:19px;font-weight:800;letter-spacing:-.02em}
+.lhead small{font-size:12px;color:var(--mut);font-weight:600}
+.days{display:flex;gap:8px;padding:2px 16px 4px;overflow-x:auto;scrollbar-width:none}
+.days::-webkit-scrollbar{display:none}
+.day{flex:none;width:56px;padding:9px 0;border-radius:15px;background:#fff;text-align:center;box-shadow:0 1px 2px #0E22400D;transition:background .2s,color .2s}
+.day small{display:block;font-size:10.5px;font-weight:700;color:var(--mut)}
+.day b{display:block;font-size:17px;font-weight:800;margin-top:1px}
+.day.on{background:var(--navy);color:#fff}
+.day.on small{color:#A9B7CC}
+.day .ok{display:block;width:5px;height:5px;border-radius:50%;background:var(--green);margin:4px auto 0}
+.day.on .ok{background:#7EE2A8}
+
+.hos{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line);border-radius:18px;overflow:hidden}
+.hos div{background:#fff;padding:14px}
+.hos .k{font-size:11.5px;color:var(--mut);font-weight:700}
+.hos .v{font-size:21px;font-weight:600;margin-top:4px}
+.hos .v small{font-size:12px;color:var(--mut);font-family:Manrope;font-weight:700;letter-spacing:0}
+.hos .mb{height:4px;background:var(--grayS);border-radius:2px;margin-top:9px;overflow:hidden}
+.hos .mb i{display:block;height:100%;border-radius:2px;transition:width .4s}
+
+.duty{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.dopt{position:relative;border-radius:16px;padding:14px;background:var(--bg);text-align:left;border:2px solid transparent;transition:all .2s}
+.dopt:active{transform:scale(.97)}
+.dopt .code{position:absolute;right:12px;top:12px;font-family:"JetBrains Mono";font-size:11px;font-weight:600;color:var(--mut)}
+.dopt .ic{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;margin-bottom:10px;background:#fff}
+.dopt .n{font-size:13.5px;font-weight:800;line-height:1.2}
+.dopt .chk{position:absolute;right:10px;bottom:10px;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;color:#fff;opacity:0;transform:scale(.5);transition:all .2s}
+.dopt.on{background:#fff}
+.dopt.on .chk{opacity:1;transform:scale(1)}
+.dopt.disabled{opacity:.45}
+
+.alert{display:flex;gap:12px;align-items:flex-start;border-radius:16px;padding:14px}
+.alert .ic{width:36px;height:36px;border-radius:11px;display:grid;place-items:center;flex:none;color:#fff}
+.alert .t{font-size:14px;font-weight:800}
+.alert .s{font-size:12.5px;color:#4A5870;font-weight:600;margin-top:2px;line-height:1.4}
+.alert + .alert{margin-top:10px}
+.cdown{margin-top:10px;height:6px;border-radius:3px;background:#ffffffaa;overflow:hidden}
+.cdown i{display:block;height:100%;border-radius:3px}
+
+.log{position:relative}
+.entry{display:flex;gap:12px;width:100%;text-align:left;padding:4px 0;position:relative}
+.entry .tm{width:62px;flex:none;font-size:12.5px;font-weight:600;padding-top:13px;color:#3C4A60;text-align:right}
+.entry .rail{width:14px;flex:none;position:relative;display:flex;justify-content:center}
+.entry .rail:before{content:"";position:absolute;top:0;bottom:-8px;width:2px;background:var(--line)}
+.entry:last-child .rail:before{bottom:auto;height:20px}
+.entry:first-child .rail:before{top:18px}
+.entry .rail i{position:relative;margin-top:14px;width:12px;height:12px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1.5px currentColor;background:currentColor}
+.entry .body{flex:1;background:var(--bg);border-radius:14px;padding:11px 12px;display:flex;align-items:center;gap:10px;transition:background .15s}
+.entry:active .body{background:#E6EAF0}
+.entry .body .n{font-size:14px;font-weight:800}
+.entry .body .s{font-size:11.5px;color:var(--mut);font-weight:600;margin-top:2px}
+.entry .dur{margin-left:auto;font-size:12px;font-weight:600;color:#3C4A60;white-space:nowrap}
+.entry.cur .body{background:var(--greenS)}
+.entry.new{animation:pop .5s}
+@keyframes pop{from{opacity:0;transform:translateY(-6px)}}
+.lm{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+
+/* sheets */
+.scrim{position:absolute;inset:0;background:#0A1426;opacity:0;pointer-events:none;transition:opacity .25s;z-index:80}
+.scrim.on{opacity:.45;pointer-events:auto}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:28px 28px 0 0;padding:10px 20px 34px;z-index:90;transform:translateY(105%);transition:transform .35s cubic-bezier(.2,.8,.2,1);max-height:88%;overflow-y:auto;scrollbar-width:none}
+.sheet.on{transform:none}
+.grab{width:40px;height:5px;border-radius:3px;background:#D5DBE3;margin:0 auto 16px}
+.sheet h3{font-size:19px;font-weight:800;letter-spacing:-.02em}
+.sheet .sub{font-size:13px;color:var(--mut);font-weight:600;margin-top:4px;line-height:1.45}
+.kv{margin:16px 0;border-radius:16px;background:var(--bg);padding:4px 14px}
+.kv div{display:flex;justify-content:space-between;padding:11px 0;font-size:13.5px;border-bottom:1px solid var(--line)}
+.kv div:last-child{border:0}
+.kv span{color:var(--mut);font-weight:600}
+.kv b{font-weight:700;text-align:right}
+.modal{position:absolute;left:24px;right:24px;top:50%;background:#fff;border-radius:26px;padding:24px 20px 18px;z-index:95;transform:translate(0,-45%) scale(.95);opacity:0;pointer-events:none;transition:all .25s;text-align:center}
+.modal.on{opacity:1;transform:translate(0,-50%);pointer-events:auto}
+.modal .mi{width:56px;height:56px;border-radius:18px;margin:0 auto 14px;display:grid;place-items:center;background:var(--redS);color:var(--red)}
+.modal h3{font-size:19px;font-weight:800}
+.modal p{font-size:13.5px;color:var(--mut);font-weight:600;margin:8px 0 16px;line-height:1.45}
+.modal .sum{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px}
+.modal .sum div{background:var(--bg);border-radius:12px;padding:10px}
+.modal .sum small{font-size:11px;color:var(--mut);font-weight:700;display:block}
+.modal .sum b{font-size:16px;font-weight:600}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+
+.field{margin-top:14px}
+.field label{font-size:12px;font-weight:700;color:var(--mut);display:block;margin-bottom:7px}
+.field input,.field select{width:100%;height:48px;border-radius:13px;border:1.5px solid var(--line);padding:0 14px;font:inherit;font-size:14.5px;font-weight:600;color:var(--ink);background:#fff;outline:none}
+.field input:focus,.field select:focus{border-color:var(--navy)}
+.pills{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pill{height:44px;border-radius:12px;background:var(--bg);font-size:13px;font-weight:700;display:flex;align-items:center;gap:8px;padding:0 12px;border:2px solid transparent}
+.pill i{width:9px;height:9px;border-radius:3px}
+.pill.on{background:#fff}
+
+.toast{position:absolute;left:50%;top:58px;transform:translate(-50%,-20px);background:var(--navy);color:#fff;font-size:13px;font-weight:700;padding:11px 16px;border-radius:14px;opacity:0;transition:all .3s;z-index:100;display:flex;gap:8px;align-items:center;white-space:nowrap;box-shadow:0 10px 30px -8px #0E224080;pointer-events:none}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.toast i{width:8px;height:8px;border-radius:50%;background:#7EE2A8}
+.prof{display:flex;gap:14px;align-items:center;margin-bottom:6px}
+.prof .avatar{width:60px;height:60px;font-size:20px;color:#fff;background:var(--navy)}
+.prof .avatar i{border-color:#fff}
+</style>
+</head>
+<body>
+<div id="stage"><div id="scaler">
+
+  <div class="side">
+    <div class="tag">Dyland · Mobile App Concept</div>
+    <h1>DOT Hours for Bus Drivers</h1>
+    <p>A clickable prototype showing how drivers check remaining hours at a glance, change duty status, and manage their daily log.</p>
+    <div class="jump"><button id="j-home" class="on" onclick="go('home')">01 Dashboard</button><button id="j-logs" onclick="go('logs')">02 Logs</button></div>
+    <ul>
+      <li><b>→</b>Tap “View Logs” or the bottom nav to switch screens</li>
+      <li><b>→</b>“Start Break” changes duty status live</li>
+      <li><b>→</b>Tap any log entry for its detail view</li>
+      <li><b>→</b>Add an entry or browse previous days</li>
+    </ul>
+    <p class="disc">Sample data for demonstration only. Values are not certified FMCSA / DOT compliance calculations.</p>
+  </div>
+
+  <div class="phone"><div class="screen" id="screen">
+    <div class="island"></div>
+    <div class="sbar light" id="sbar"><span class="num" id="sb-time" style="font-family:Manrope;letter-spacing:0">1:20</span>
+      <span class="r">
+        <svg width="18" height="12" viewBox="0 0 18 12" fill="currentColor"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5.5" width="3" height="6.5" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg>
+        <svg width="26" height="12" viewBox="0 0 26 12"><rect x=".5" y=".5" width="22" height="11" rx="3.5" fill="none" stroke="currentColor" opacity=".5"/><rect x="2.5" y="2.5" width="16" height="7" rx="2" fill="currentColor"/><rect x="24" y="4" width="1.6" height="4" rx=".8" fill="currentColor" opacity=".5"/></svg>
+      </span></div>
+
+    <!-- ============ SCREEN 1: DASHBOARD ============ -->
+    <div class="view" id="v-home" data-screen-label="01 Dashboard">
+      <div class="dhead">
+        <div class="hrow">
+          <div class="hello"><small id="greet-sub">Driver ID · DL-48217</small><h2 id="greet">Good Morning, Driver</h2></div>
+          <button class="avatar" onclick="openSheet('profile')" aria-label="Profile">MR<i></i></button>
+        </div>
+        <div class="datechip"><span id="dh-date">Tuesday, Dec 8</span><span class="dot"></span><span class="num" id="dh-time" style="font-family:Manrope;font-weight:700;color:#fff">1:20 PM</span></div>
+      </div>
+
+      <div class="wrap">
+        <!-- DOT hours ring -->
+        <div class="card pull">
+          <div class="ctitle"><h3>Driving Time Remaining</h3><span class="eyebrow">11-hr limit</span></div>
+          <div class="ringwrap">
+            <div class="ring">
+              <svg width="168" height="168" viewBox="0 0 168 168">
+                <circle cx="84" cy="84" r="72" fill="none" stroke="#EDF0F4" stroke-width="14"/>
+                <circle id="ring-arc" cx="84" cy="84" r="72" fill="none" stroke="var(--green)" stroke-width="14" stroke-linecap="round" stroke-dasharray="452.4" stroke-dashoffset="0" style="transition:stroke-dashoffset .6s,stroke .3s"/>
+              </svg>
+              <div class="c"><div class="big num" id="ring-big">6<span>h</span>25<span>m</span></div><div class="lbl">Remaining</div></div>
+            </div>
+            <div class="rstats">
+              <div class="rstat"><div class="k"><i style="background:#EDF0F4;box-shadow:inset 0 0 0 1px #D5DBE3"></i>Total available</div><div class="v num">11h 00m</div></div>
+              <div class="rstat"><div class="k"><i style="background:var(--green)"></i>Used today</div><div class="v num" id="ring-used">4h 35m</div></div>
+              <div class="rstat"><div class="k"><i style="background:var(--blue)"></i>14-hr window</div><div class="v num" id="ring-win">7h 40m</div></div>
+            </div>
+          </div>
+          <div class="rnote"><span>Next 30-min break due in</span><b class="num" id="ring-break">—</b></div>
+        </div>
+
+        <!-- Duty status -->
+        <div class="card">
+          <div class="ctitle"><h3>Duty Status</h3><span class="live" id="st-live"><i></i>LIVE</span></div>
+          <div class="status">
+            <div class="sicon" id="st-icon"></div>
+            <div class="sinfo"><div class="t" id="st-title">On Duty – Driving</div><div class="s" id="st-sub">Since 1:15 PM · 0h 05m</div></div>
+          </div>
+          <div class="vehicle">
+            <img src="assets/bus1.jpg" alt="Commercial bus on highway">
+            <div><div class="t">Unit BX-2041 · Route 42</div><div class="s">Coastal Express · Monterey → San José</div></div>
+          </div>
+          <button class="btn primary" onclick="openSheet('status')">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M7 7h11l-3-3M17 17H6l3 3"/></svg>
+            Change Duty Status</button>
+        </div>
+
+        <!-- Quick actions -->
+        <div class="qa">
+          <button onclick="toggleBreak()"><span class="ic" id="qa-break-ic" style="background:var(--amberS);color:var(--amber)"></span><span id="qa-break-lbl">Start Break</span></button>
+          <button onclick="openModal()"><span class="ic" style="background:var(--redS);color:var(--red)"></span>End Shift</button>
+          <button onclick="go('logs')"><span class="ic" style="background:var(--blueS);color:var(--blue)"></span>View Logs</button>
+        </div>
+
+        <!-- Hours breakdown -->
+        <div class="card">
+          <div class="ctitle"><h3>Hours Breakdown</h3><span class="eyebrow">Today</span></div>
+          <div class="grid2" id="breakdown"></div>
+        </div>
+
+        <!-- Activity summary -->
+        <div class="card">
+          <div class="ctitle"><h3>Daily Activity</h3><button class="lnk" onclick="go('logs')">Full log</button></div>
+          <div class="tlbar" id="tlbar"></div>
+          <div class="tlaxis"><span>6 AM</span><span>9</span><span>12 PM</span><span>3</span><span>6</span><span>9 PM</span></div>
+          <div class="legend">
+            <span><i style="background:var(--green)"></i>Driving</span>
+            <span><i style="background:var(--blue)"></i>On Duty</span>
+            <span><i style="background:var(--amber)"></i>Break</span>
+            <span><i style="background:var(--violet)"></i>Sleeper</span>
+          </div>
+          <div class="sessions" id="sessions"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ SCREEN 2: LOGS ============ -->
+    <div class="view hidden-r" id="v-logs" data-screen-label="02 Logs">
+      <div class="lhead">
+        <button class="iconbtn" onclick="go('home')" aria-label="Back"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <div class="tt"><h2>Hours of Service</h2><small id="lh-sub">Tuesday, Dec 8 · Cycle 70h / 8 days</small></div>
+        <button class="iconbtn" onclick="openSheet('add')" aria-label="Add entry"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+      </div>
+      <div class="days" id="days"></div>
+
+      <div class="wrap" style="margin-top:12px">
+        <div class="hos" id="hos"></div>
+
+        <div class="card" id="duty-card">
+          <div class="ctitle"><h3>Duty Status</h3><span class="eyebrow" id="duty-since">Since 1:15 PM</span></div>
+          <div class="duty" id="duty"></div>
+        </div>
+
+        <div class="card" id="rem-card">
+          <div class="ctitle"><h3>Break & Rest Reminders</h3><span class="eyebrow">Alerts on</span></div>
+          <div id="reminders"></div>
+        </div>
+
+        <div class="card">
+          <div class="ctitle"><h3 id="log-title">Activity Log</h3><span class="eyebrow" id="log-count">6 entries</span></div>
+          <div class="log" id="log"></div>
+          <div class="lm">
+            <button class="btn ghost" onclick="openSheet('records')" style="font-size:13.5px">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Daily Records</button>
+            <button class="btn primary" id="add-btn" onclick="openSheet('add')" style="font-size:13.5px">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Add Entry</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- nav -->
+    <div class="nav">
+      <button id="n-home" class="on" onclick="go('home')"><span class="ni"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M4 10.5L12 4l8 6.5V20h-5v-6H9v6H4z"/></svg></span>Home</button>
+      <button id="n-logs" onclick="go('logs')"><span class="ni"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="5" y="3.5" width="14" height="17" rx="3"/><path d="M9 9h6M9 13h6M9 17h3"/></svg></span>Logs</button>
+      <button id="n-prof" onclick="openSheet('profile')"><span class="ni"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="8.5" r="4"/><path d="M4.5 20c1-4 4-5.5 7.5-5.5s6.5 1.5 7.5 5.5" stroke-linecap="round"/></svg></span>Profile</button>
+    </div>
+
+    <div class="scrim" id="scrim" onclick="closeAll()"></div>
+    <div class="sheet" id="sheet"></div>
+    <div class="modal" id="modal">
+      <div class="mi"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 3v8"/><path d="M6.3 7a8 8 0 1 0 11.4 0"/></svg></div>
+      <h3>End your shift?</h3>
+      <p>Your status will change to <b style="color:var(--ink)">Off Duty</b> and today’s log will be ready to certify.</p>
+      <div class="sum"><div><small>Driving</small><b class="num" id="m-drive">5h 05m</b></div><div><small>On-duty total</small><b class="num" id="m-duty">5h 50m</b></div></div>
+      <div class="row2"><button class="btn ghost" onclick="closeAll()">Cancel</button><button class="btn red" onclick="endShift()">End Shift</button></div>
+    </div>
+    <div class="toast" id="toast"><i></i><span id="toast-t"></span></div>
+    <div class="homebar"></div>
+  </div></div>
+
+</div></div>
+
+<script>
+/* ---------- config ---------- */
+const S = {
+  D:  {name:'Driving',            full:'On Duty – Driving', code:'D',   c:'var(--green)', s:'var(--greenS)'},
+  ON: {name:'On Duty (Not Driving)',full:'On Duty – Not Driving',code:'ON',c:'var(--blue)',  s:'var(--blueS)'},
+  OFF:{name:'Off Duty',           full:'Off Duty',          code:'OFF', c:'var(--gray)',  s:'var(--grayS)'},
+  SB: {name:'Sleeper Berth',      full:'Sleeper Berth',     code:'SB',  c:'var(--violet)',s:'var(--violetS)'},
+  BRK:{name:'Break',              full:'Off Duty – Break',  code:'OFF', c:'var(--amber)', s:'var(--amberS)'}
+};
+const ICON = {
+  D:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2"/><path d="M3.8 11h5.5M14.7 11h5.5M12 14v6" stroke-linecap="round"/></svg>',
+  ON:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="7" width="16" height="12" rx="2.5"/><path d="M9 7V5h6v2M4 12h16"/></svg>',
+  OFF:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 3v8"/><path d="M6.3 7a8 8 0 1 0 11.4 0"/></svg>',
+  SB:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14.5A7.5 7.5 0 0 1 9.5 5a7.5 7.5 0 1 0 9.5 9.5z"/></svg>',
+  BRK:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5z"/><path d="M16 10h1.5a2.5 2.5 0 0 1 0 5H16M8 3v3M12 3v3"/></svg>',
+  LOG:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="5" y="3.5" width="14" height="17" rx="3"/><path d="M9 9h6M9 13h6M9 17h3"/></svg>',
+  PLAY:'<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l10-6.5z"/></svg>',
+  CHK:'<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+  WARN:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 4l9 16H3z" stroke-linejoin="round"/><path d="M12 10v4M12 17v.5"/></svg>',
+  CLOCK:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>'
+};
+const LIMIT_DRIVE=660, LIMIT_WIN=840, CYCLE=4200, CYCLE_PRIOR=2930, PREV_REST=605;
+
+/* today's log (minutes from midnight) */
+let today = [
+  {id:1,st:'ON', t:420, loc:'Monterey Transit Depot, CA', odo:184220, note:'Pre-trip inspection completed. No defects.'},
+  {id:2,st:'D',  t:450, loc:'Monterey Transit Depot, CA', odo:184220, note:'Departed with 38 passengers.'},
+  {id:3,st:'BRK',t:630, loc:'Gilroy Rest Area, US-101', odo:184356, note:'30-minute required break.'},
+  {id:4,st:'D',  t:660, loc:'Gilroy Rest Area, US-101', odo:184356, note:'Resumed route.'},
+  {id:7,st:'BRK',t:755, loc:'Morgan Hill Park & Ride', odo:184420, note:'Short lunch stop.'},
+  {id:5,st:'ON', t:780, loc:'San José Diridon Station, CA', odo:184441, note:'Passenger unloading & luggage.'},
+  {id:6,st:'D',  t:795, loc:'San José Diridon Station, CA', odo:184441, note:'Return leg to Monterey.'}
+];
+const history = {
+  '7':[{st:'ON',t:390,loc:'Monterey Depot'},{st:'D',t:420,loc:'Monterey Depot'},{st:'BRK',t:600,loc:'Salinas'},{st:'D',t:630,loc:'Salinas'},{st:'ON',t:810,loc:'Santa Cruz'},{st:'D',t:840,loc:'Santa Cruz'},{st:'ON',t:990,loc:'Monterey Depot'},{st:'OFF',t:1020,loc:'Monterey Depot'}],
+  '6':[{st:'OFF',t:0,loc:'Home terminal',note:'Off duty — 34-hr restart.'}],
+  '5':[{st:'ON',t:360,loc:'Monterey Depot'},{st:'D',t:390,loc:'Monterey Depot'},{st:'BRK',t:630,loc:'King City'},{st:'D',t:660,loc:'King City'},{st:'SB',t:900,loc:'Paso Robles'},{st:'D',t:1020,loc:'Paso Robles'},{st:'ON',t:1110,loc:'Monterey Depot'},{st:'OFF',t:1140,loc:'Monterey Depot'}],
+  '4':[{st:'ON',t:420,loc:'Monterey Depot'},{st:'D',t:450,loc:'Monterey Depot'},{st:'BRK',t:690,loc:'Gilroy'},{st:'D',t:720,loc:'Gilroy'},{st:'ON',t:930,loc:'Monterey Depot'},{st:'OFF',t:960,loc:'Monterey Depot'}]
+};
+let shiftEnded=false, viewDay='8', nextId=10, newId=null;
+
+/* clock: start at 1:20 PM, real-time thereafter */
+const T0 = Date.now(), START=795;
+const now = () => START + Math.floor((Date.now()-T0)/60000);
+const fmtT = m => { m=((m%1440)+1440)%1440; let h=Math.floor(m/60), mm=m%60, ap=h>=12?'PM':'AM'; h=h%12||12; return h+':'+String(mm).padStart(2,'0')+' '+ap; };
+const fmtD = m => { m=Math.max(0,Math.round(m)); return Math.floor(m/60)+'h '+String(m%60).padStart(2,'0')+'m'; };
+const cur = () => today[today.length-1];
+
+function segs(list, end){
+  return list.map((e,i)=>({...e, end: i<list.length-1 ? list[i+1].t : end}));
+}
+function totals(list,end){
+  const o={D:0,ON:0,OFF:0,SB:0,BRK:0};
+  segs(list,end).forEach(s=>o[s.st]+=s.end-s.t);
+  return o;
+}
+function sinceBreak(){
+  // driving since last break ≥30 min (BRK/OFF/SB)
+  let d=0; const ss=segs(today, now());
+  for(let i=ss.length-1;i>=0;i--){ const s=ss[i];
+    if(['BRK','OFF','SB'].includes(s.st) && s.end-s.t>=30) break;
+    if(s.st==='D') d+=s.end-s.t; }
+  return d;
+}
+
+/* ---------- render ---------- */
+function render(){
+  const n=now(), t=totals(today,n), c=cur();
+  const drive=t.D, duty=t.D+t.ON, rem=Math.max(0,LIMIT_DRIVE-drive), win=Math.max(0,LIMIT_WIN-(n-today[0].t));
+  const brk=Math.max(0,480-sinceBreak()), cyc=CYCLE-CYCLE_PRIOR-duty;
+  const st=shiftEnded?S.OFF:S[c.st];
+
+  // header
+  const h=Math.floor(n/60);
+  document.getElementById('greet').textContent = (h<12?'Good Morning':h<17?'Good Afternoon':'Good Evening')+', Driver';
+  ['sb-time'].forEach(id=>document.getElementById(id).textContent=fmtT(n).replace(/ (AM|PM)/,''));
+  document.getElementById('dh-time').textContent=fmtT(n);
+
+  // ring
+  const pct=rem/LIMIT_DRIVE;
+  const arc=document.getElementById('ring-arc');
+  arc.style.strokeDashoffset = 452.4*(1-pct);
+  arc.style.stroke = rem<60?'var(--red)':rem<120?'var(--amber)':'var(--green)';
+  document.getElementById('ring-big').innerHTML=`${Math.floor(rem/60)}<span>h</span>${String(rem%60).padStart(2,'0')}<span>m</span>`;
+  document.getElementById('ring-used').textContent=fmtD(drive);
+  document.getElementById('ring-win').textContent=fmtD(win);
+  document.getElementById('ring-break').textContent= shiftEnded?'Shift ended': c.st==='BRK'?'On break now':fmtD(Math.min(brk,rem));
+
+  // status card
+  const icon=document.getElementById('st-icon');
+  icon.innerHTML=ICON[shiftEnded?'OFF':c.st]; icon.style.background=st.s; icon.style.color=st.c;
+  document.getElementById('st-title').textContent= shiftEnded?'Off Duty – Shift Ended':st.full;
+  const el=n-c.t;
+  document.getElementById('st-sub').textContent = c.st==='BRK' ? `Break started ${fmtT(c.t)} · ${fmtD(el)} of 0h 30m` : `Since ${fmtT(c.t)} · ${fmtD(el)}`;
+  const live=document.getElementById('st-live'); live.style.background=st.s; live.style.color=st.c;
+  live.innerHTML = '<i></i>'+(shiftEnded?'OFF':c.st==='BRK'?'BREAK':st.code==='D'?'DRIVING':st.code);
+
+  // quick actions
+  const onBreak=c.st==='BRK';
+  document.getElementById('qa-break-ic').innerHTML=onBreak?ICON.PLAY:ICON.BRK;
+  document.getElementById('qa-break-ic').style.cssText=onBreak?'background:var(--greenS);color:var(--green)':'background:var(--amberS);color:var(--amber)';
+  document.getElementById('qa-break-lbl').textContent=onBreak?'End Break':'Start Break';
+  const qb=document.querySelectorAll('.qa .ic'); qb[1].innerHTML=ICON.OFF; qb[2].innerHTML=ICON.LOG;
+
+  // breakdown
+  const tiles=[
+    ['Driving Hours',drive,LIMIT_DRIVE,'D','of 11h daily limit'],
+    ['On-Duty Hours',duty,LIMIT_WIN,'ON','of 14h duty window'],
+    ['Break Time',t.BRK+t.OFF,30,'BRK','30m required per 8h'],
+    ['Rest / Sleeper',PREV_REST+t.SB,600,'SB','last rest · 10h required'],
+  ];
+  document.getElementById('breakdown').innerHTML=tiles.map(([k,v,max,s,of])=>`
+    <button class="tile" onclick="tileInfo('${s}')"><div class="ic" style="background:${S[s].s};color:${S[s].c}">${ICON[s].replace(/22/g,'17')}</div>
+    <div class="k">${k}</div><div class="v num">${fmtD(v)}</div>
+    <div class="bar"><i style="width:${Math.min(100,v/max*100)}%;background:${S[s].c}"></i></div><div class="of">${of}</div></button>`).join('');
+
+  // timeline bar 6am-9pm
+  const a=360,b=1260,W=b-a;
+  const sg=segs(today, shiftEnded?today[today.length-1].t:n);
+  document.getElementById('tlbar').innerHTML = sg.filter(s=>s.st!=='OFF').map(s=>`<div class="seg" style="left:${(s.t-a)/W*100}%;width:${(s.end-s.t)/W*100}%;background:${S[s.st].c}"></div>`).join('')
+    + `<div class="now" style="left:${(n-a)/W*100}%"></div>`;
+  // sessions (latest 3)
+  document.getElementById('sessions').innerHTML = segs(today,n).slice(-3).reverse().map(s=>`
+    <button class="sess" onclick="openEntry(${s.id})"><i style="background:${S[s.st].c}"></i><span class="n">${S[s.st].name}</span>
+    <span class="tm num">${fmtT(s.t)} – ${s===segs(today,n).at(-1)&&!shiftEnded?'now':fmtT(s.end)}</span></button>`).join('');
+
+  renderLogs();
+}
+
+function renderLogs(){
+  const n=now(), isToday=viewDay==='8';
+  const list=isToday?today:history[viewDay].map((e,i)=>({...e,id:'h'+viewDay+i}));
+  const end=isToday?n:1440;
+  const t=totals(list,end), drive=t.D, duty=t.D+t.ON;
+  const rem=Math.max(0,LIMIT_DRIVE-drive), cyc=Math.max(0,CYCLE-CYCLE_PRIOR-totals(today,n).D-totals(today,n).ON);
+
+  // days
+  const days=[['Fri','4'],['Sat','5'],['Sun','6'],['Mon','7'],['Tue','8']];
+  document.getElementById('days').innerHTML=days.map(([d,k])=>`<button class="day ${k===viewDay?'on':''}" onclick="setDay('${k}')"><small>${k==='8'?'Today':d}</small><b>${k}</b><span class="ok"></span></button>`).join('');
+  const dn={4:'Friday, Dec 4',5:'Saturday, Dec 5',6:'Sunday, Dec 6',7:'Monday, Dec 7',8:'Tuesday, Dec 8'}[viewDay];
+  document.getElementById('lh-sub').textContent=dn+' · Cycle 70h / 8 days';
+
+  // HOS
+  const H=[
+    ['Daily driving limit','11h <small>00m</small>',100,'var(--navy)'],
+    [isToday?'Remaining driving':'Driving logged',isToday?fmtD(rem):fmtD(drive),isToday?rem/LIMIT_DRIVE*100:drive/LIMIT_DRIVE*100,rem<120&&isToday?'var(--amber)':'var(--green)'],
+    ['On-duty time',fmtD(duty),duty/LIMIT_WIN*100,'var(--blue)'],
+    ['Available cycle',fmtD(cyc),cyc/CYCLE*100,'var(--violet)'],
+  ];
+  document.getElementById('hos').innerHTML=H.map(([k,v,p,c])=>`<div><div class="k">${k}</div><div class="v num">${v.replace(/(\d+)h (\d+m)/,'$1h <small>$2</small>')}</div><div class="mb"><i style="width:${Math.min(100,p)}%;background:${c}"></i></div></div>`).join('');
+
+  // duty options
+  const c=cur(), active=shiftEnded?'OFF':(c.st==='BRK'?'OFF':c.st);
+  document.getElementById('duty-card').style.display=isToday?'':'none';
+  document.getElementById('rem-card').style.display=isToday?'':'none';
+  document.getElementById('duty-since').textContent='Since '+fmtT(c.t);
+  document.getElementById('duty').innerHTML=['OFF','SB','D','ON'].map(k=>`
+    <button class="dopt ${active===k?'on':''}" style="${active===k?`border-color:${S[k].c}`:''}" onclick="setStatus('${k}')">
+      <span class="code">${S[k].code}</span><div class="ic" style="color:${S[k].c};${active===k?`background:${S[k].s}`:''}">${ICON[k].replace(/22/g,'19')}</div>
+      <div class="n">${k==='ON'?'On Duty<br><span style="font-weight:600;color:var(--mut);font-size:12px">Not Driving</span>':S[k].name}</div>
+      <span class="chk" style="background:${S[k].c}">${ICON.CHK}</span></button>`).join('');
+
+  // reminders
+  if(isToday){
+    const brk=Math.max(0,480-sinceBreak()), win=Math.max(0,LIMIT_WIN-(n-today[0].t));
+    let html='';
+    if(shiftEnded){
+      html=`<div class="alert" style="background:var(--violetS)"><div class="ic" style="background:var(--violet)">${ICON.SB.replace(/22/g,'20')}</div><div style="flex:1"><div class="t">10-hour rest in progress</div><div class="s">Off duty since ${fmtT(c.t)}. Eligible to drive again at ${fmtT(c.t+600)}.</div></div></div>`;
+    } else if(c.st==='BRK'){
+      const left=Math.max(0,30-(n-c.t));
+      html=`<div class="alert" style="background:var(--amberS)"><div class="ic" style="background:var(--amber)">${ICON.BRK.replace(/22/g,'20')}</div><div style="flex:1"><div class="t">Break in progress · ${fmtD(left)} left</div><div class="s">Stay off duty for 30 minutes to satisfy the 8-hour break rule.</div><div class="cdown"><i style="width:${(30-left)/30*100}%;background:var(--amber)"></i></div></div></div>`;
+    } else {
+      html=`<div class="alert" style="background:${brk<60?'var(--redS)':'var(--amberS)'}"><div class="ic" style="background:${brk<60?'var(--red)':'var(--amber)'}">${ICON.CLOCK}</div><div style="flex:1"><div class="t">30-min break due in ${fmtD(brk)}</div><div class="s">Required after 8 cumulative hours of driving. Plan a stop before ${fmtT(n+brk)}.</div><div class="cdown"><i style="width:${(480-brk)/480*100}%;background:${brk<60?'var(--red)':'var(--amber)'}"></i></div></div></div>`;
+    }
+    html+=`<div class="alert" style="background:${win<120?'var(--redS)':'var(--blueS)'}"><div class="ic" style="background:${win<120?'var(--red)':'var(--blue)'}">${ICON.WARN}</div><div><div class="t">14-hour window closes at ${fmtT(today[0].t+LIMIT_WIN)}</div><div class="s">${fmtD(win)} left. A 10-hour rest period is required after this window.</div></div></div>`;
+    document.getElementById('reminders').innerHTML=html;
+  }
+
+  // log
+  const sg=segs(list,end);
+  document.getElementById('log-title').textContent=isToday?'Activity Log':'Activity Log · '+dn.split(',')[1].trim();
+  document.getElementById('log-count').textContent=list.length+' entries';
+  document.getElementById('add-btn').style.display=isToday?'':'none';
+  document.getElementById('log').innerHTML=sg.map((s,i)=>{
+    const isCur=isToday&&i===sg.length-1&&!shiftEnded;
+    const lbl=s.st==='ON'?'On Duty':s.st==='BRK'?'Break':S[s.st].name;
+    return `<button class="entry ${isCur?'cur':''} ${s.id===newId?'new':''}" onclick="openEntry('${s.id}')">
+      <span class="tm num">${fmtT(s.t)}</span><span class="rail" style="color:${S[s.st].c}"><i></i></span>
+      <span class="body"><span><span class="n" style="display:block">${lbl}</span><span class="s">${isCur?'Current status':s.loc}</span></span><span class="dur num">${isCur?'● '+fmtD(s.end-s.t):fmtD(s.end-s.t)}</span></span></button>`;
+  }).join('');
+  newId=null;
+}
+
+/* ---------- interactions ---------- */
+function go(v){
+  const home=document.getElementById('v-home'), logs=document.getElementById('v-logs');
+  closeAll();
+  if(v==='logs'){ home.classList.add('hidden-l'); logs.classList.remove('hidden-r'); logs.scrollTop=0; }
+  else { home.classList.remove('hidden-l'); logs.classList.add('hidden-r'); }
+  document.getElementById('sbar').classList.toggle('light', v==='home' && home.scrollTop<200);
+  document.getElementById('n-home').classList.toggle('on',v==='home');
+  document.getElementById('n-logs').classList.toggle('on',v==='logs');
+  document.getElementById('j-home').classList.toggle('on',v==='home');
+  document.getElementById('j-logs').classList.toggle('on',v==='logs');
+  localStorage.setItem('dot-view',v);
+}
+document.getElementById('v-home').addEventListener('scroll',e=>{
+  if(!e.target.classList.contains('hidden-l')) document.getElementById('sbar').classList.toggle('light',e.target.scrollTop<200);
+});
+
+function addEntry(st, t, loc, note){
+  const id=nextId++;
+  today.push({id,st,t:t??now(),loc:loc||cur().loc,odo:cur().odo+Math.round((now()-cur().t)*0.7),note:note||''});
+  newId=id;
+}
+function setStatus(k){
+  if(viewDay!=='8') return;
+  const c=cur();
+  if(shiftEnded){ shiftEnded=false; }
+  else if(c.st===k || (k==='OFF'&&c.st==='BRK')) { toast('Already '+S[k].name); return; }
+  addEntry(k);
+  render(); closeAll();
+  toast('Status changed to '+S[k].name);
+}
+function toggleBreak(){
+  if(shiftEnded){ toast('Shift ended — start a new duty period first'); return; }
+  if(cur().st==='BRK'){ addEntry('D'); toast('Break ended · Back to Driving'); }
+  else { addEntry('BRK'); toast('30-min break started'); }
+  render();
+}
+function endShift(){
+  if(!shiftEnded){ addEntry('OFF'); shiftEnded=true; }
+  closeAll(); render(); toast('Shift ended · Log ready to certify');
+}
+function setDay(k){ viewDay=k; renderLogs(); }
+
+const scrim=document.getElementById('scrim'), sheet=document.getElementById('sheet'), modal=document.getElementById('modal');
+function closeAll(){ scrim.classList.remove('on'); sheet.classList.remove('on'); modal.classList.remove('on'); }
+function openModal(){
+  if(shiftEnded){ toast('Shift already ended'); return; }
+  const t=totals(today,now());
+  document.getElementById('m-drive').textContent=fmtD(t.D);
+  document.getElementById('m-duty').textContent=fmtD(t.D+t.ON);
+  scrim.classList.add('on'); modal.classList.add('on');
+}
+function showSheet(html){ sheet.innerHTML='<div class="grab"></div>'+html; sheet.scrollTop=0; scrim.classList.add('on'); sheet.classList.add('on'); }
+
+function openEntry(id){
+  const isH=String(id).startsWith('h');
+  let list, e, i;
+  if(isH){ const d=String(id).slice(1,2); list=history[d].map((x,j)=>({...x,id:'h'+d+j})); }
+  else list=today;
+  i=list.findIndex(x=>String(x.id)===String(id)); e=list[i];
+  const isCur=!isH&&i===list.length-1&&!shiftEnded;
+  const end=i<list.length-1?list[i+1].t:(isH?1440:now());
+  const s=S[e.st];
+  showSheet(`
+    <div style="display:flex;gap:12px;align-items:center">
+      <div class="sicon" style="background:${s.s};color:${s.c}">${ICON[e.st]}</div>
+      <div><h3>${e.st==='ON'?'On Duty (Not Driving)':s.name}</h3><div class="sub" style="margin:2px 0 0">${isCur?'Current status · in progress':'Logged entry · '+(isH?'Dec '+String(id).slice(1,2):'Today')}</div></div>
+    </div>
+    <div class="kv">
+      <div><span>Status code</span><b class="num">${s.code}</b></div>
+      <div><span>Start</span><b class="num">${fmtT(e.t)}</b></div>
+      <div><span>End</span><b class="num">${isCur?'—':fmtT(end)}</b></div>
+      <div><span>Duration</span><b class="num">${fmtD(end-e.t)}</b></div>
+      <div><span>Location</span><b>${e.loc}</b></div>
+      ${e.odo?`<div><span>Odometer</span><b class="num">${e.odo.toLocaleString()} mi</b></div>`:''}
+      <div><span>Vehicle</span><b>BX-2041</b></div>
+      ${e.note?`<div><span>Note</span><b style="max-width:200px">${e.note}</b></div>`:''}
+    </div>
+    <div class="row2"><button class="btn ghost" onclick="closeAll()">Close</button><button class="btn primary" onclick="toast('Edit request sent to fleet manager');closeAll()">Request Edit</button></div>`);
+}
+function openStatusSheet(){
+  const c=cur(), active=shiftEnded?'OFF':(c.st==='BRK'?'OFF':c.st);
+  showSheet(`<h3>Change Duty Status</h3><div class="sub">Current: <b style="color:var(--ink)">${shiftEnded?'Off Duty':S[c.st].full}</b> since ${fmtT(c.t)}</div>
+    <div class="duty" style="margin:18px 0 6px">${['OFF','SB','D','ON'].map(k=>`
+    <button class="dopt ${active===k?'on':''}" style="${active===k?`border-color:${S[k].c}`:''}" onclick="setStatus('${k}')">
+      <span class="code">${S[k].code}</span><div class="ic" style="color:${S[k].c};${active===k?`background:${S[k].s}`:''}">${ICON[k].replace(/22/g,'19')}</div>
+      <div class="n">${S[k].name}</div><span class="chk" style="background:${S[k].c}">${ICON.CHK}</span></button>`).join('')}</div>
+    <div class="sub" style="font-size:12px;margin-top:12px">Status changes are time-stamped and added to today’s log automatically.</div>`);
+}
+let addSel='ON';
+function openAdd(){
+  if(shiftEnded) addSel='ON';
+  const n=now(); const hh=String(Math.floor(n/60)).padStart(2,'0'), mm=String(n%60).padStart(2,'0');
+  showSheet(`<h3>Add Duty Status Entry</h3><div class="sub">Log a status change for today, Dec 8.</div>
+    <div class="field"><label>Status</label><div class="pills" id="pills"></div></div>
+    <div class="row2"><div class="field"><label>Time</label><input type="time" id="f-time" value="${hh}:${mm}"></div>
+    <div class="field"><label>Odometer</label><input id="f-odo" value="${(cur().odo+12).toLocaleString()}" inputmode="numeric"></div></div>
+    <div class="field"><label>Location</label><input id="f-loc" value="San José Diridon Station, CA"></div>
+    <div class="field"><label>Note (optional)</label><input id="f-note" placeholder="e.g. Fuel stop, passenger assist"></div>
+    <div class="row2" style="margin-top:20px"><button class="btn ghost" onclick="closeAll()">Cancel</button><button class="btn green" onclick="saveAdd()">Save Entry</button></div>`);
+  drawPills();
+}
+function drawPills(){
+  document.getElementById('pills').innerHTML=['OFF','SB','D','ON'].map(k=>`<button class="pill ${addSel===k?'on':''}" style="${addSel===k?`border-color:${S[k].c}`:''}" onclick="addSel='${k}';drawPills()"><i style="background:${S[k].c}"></i>${k==='ON'?'On Duty (ND)':S[k].name}</button>`).join('');
+}
+function saveAdd(){
+  const [h,m]=document.getElementById('f-time').value.split(':').map(Number);
+  let t=h*60+m; if(isNaN(t)||t<cur().t) t=now(); if(t>now()) t=now();
+  if(shiftEnded) shiftEnded=false;
+  addEntry(addSel,t,document.getElementById('f-loc').value,document.getElementById('f-note').value);
+  if(addSel==='OFF') {}
+  viewDay='8'; closeAll(); render(); toast('Entry added · '+S[addSel].name+' at '+fmtT(t));
+}
+function openRecords(){
+  const rows=[['8','Tue, Dec 8','In progress'],['7','Mon, Dec 7','Certified'],['6','Sun, Dec 6','Certified'],['5','Sat, Dec 5','Certified'],['4','Fri, Dec 4','Certified']];
+  showSheet(`<h3>Daily Records</h3><div class="sub">Last 5 days · tap a day to open its log</div>
+  <div class="kv">${rows.map(([k,d,s])=>{const l=k==='8'?today:history[k];const t=totals(l,k==='8'?now():1440);
+    return `<div style="cursor:pointer" onclick="setDay('${k}');closeAll()"><span style="color:var(--ink);font-weight:700">${d}<br><small style="color:var(--mut);font-weight:600">${s}</small></span><b class="num" style="font-weight:600">${fmtD(t.D)}<br><small style="color:var(--mut);font-family:Manrope">driving</small></b></div>`}).join('')}</div>
+  <button class="btn primary" onclick="toast('Records sent to inspector email');closeAll()">Send Logs to Inspector</button>`);
+}
+function openProfile(){
+  showSheet(`<div class="prof"><div class="avatar">MR<i></i></div><div><h3>Marcus Reyes</h3><div class="sub" style="margin:2px 0 0">CDL Class B · Passenger endorsement</div></div></div>
+  <div class="kv">
+    <div><span>Driver ID</span><b class="num">DL-48217</b></div>
+    <div><span>Carrier</span><b>Coastal Express Lines</b></div>
+    <div><span>Assigned unit</span><b>BX-2041</b></div>
+    <div><span>Cycle rule</span><b>70 hours / 8 days</b></div>
+    <div><span>Home terminal</span><b>Monterey, CA</b></div>
+    <div><span>ELD sync</span><b style="color:var(--green)">● Connected</b></div>
+  </div>
+  <button class="btn ghost" onclick="closeAll()">Close</button>`);
+}
+function tileInfo(s){
+  const m={D:'Driving time counts against your 11-hour daily limit.',ON:'All on-duty time — driving plus inspections, loading and paperwork — counts toward the 14-hour window.',BRK:'A 30-minute off-duty break is required after 8 cumulative hours of driving.',SB:'Drivers need 10 consecutive hours off duty before a new shift. Last rest: 8:55 PM – 7:00 AM.'};
+  showSheet(`<h3>${({D:'Driving Hours',ON:'On-Duty Hours',BRK:'Break Time',SB:'Rest / Sleeper'})[s]}</h3><div class="sub">${m[s]}</div><div style="height:16px"></div><button class="btn primary" onclick="go('logs')">Open Full Log</button>`);
+}
+function openSheet(k){ ({status:openStatusSheet,add:openAdd,records:openRecords,profile:openProfile})[k](); }
+
+let tt;
+function toast(msg){ const el=document.getElementById('toast'); document.getElementById('toast-t').textContent=msg; el.classList.add('on'); clearTimeout(tt); tt=setTimeout(()=>el.classList.remove('on'),2200); }
+
+/* scale to fit */
+function fit(){
+  const sc=document.getElementById('scaler'), wide=innerWidth>900;
+  document.querySelector('.side').style.display=wide?'':'none';
+  const w=wide?414+56+280:414, h=868;
+  const s=Math.min((innerWidth-40)/w,(innerHeight-40)/h,1.1);
+  sc.style.transform=`scale(${s})`;
+}
+addEventListener('resize',fit); fit();
+render(); setInterval(render,20000);
+go(localStorage.getItem('dot-view')||'home');
+</script>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"4edd5f8ec12a48cfa682ab8261b80a79","spa":2}' crossorigin="anonymous"></script>
+</body>
+</html>
